@@ -47,4 +47,37 @@ struct ShellIntegrationTests {
         #expect(text.contains("\u{1b}]1337;HarborCommand=false\u{07}"), "the running command should be reported")
         #expect(text.contains("❯"), "Harbor prompt should be active")
     }
+
+    @Test func remoteIntegrationLoadsBundledScripts() throws {
+        let scripts = try RemoteShellIntegration.scripts()
+        let paths = Set(scripts.map(\.path))
+        #expect(paths.contains("zsh/harbor.zsh"))
+        #expect(paths.contains("bash/harbor.bash"))
+        #expect(paths.contains("fish/harbor.fish"))
+        #expect(paths.contains("VERSION"))
+    }
+
+    @Test func resolvesIntegrationInsideMacOSAppContentsResources() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "harbor-app-shell-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let appURL = root.appending(path: "Harbor.app", directoryHint: .isDirectory)
+        let contentsURL = appURL.appending(path: "Contents", directoryHint: .isDirectory)
+        let integrationURL = contentsURL.appending(path: "Resources/HarborKit_HarborShell.bundle/integration", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: integrationURL, withIntermediateDirectories: true)
+        try Data("# test\n".utf8).write(to: integrationURL.appending(path: "marker"))
+        let plist = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+            <plist version="1.0"><dict>
+                <key>CFBundleIdentifier</key><string>dev.harbor.test</string>
+                <key>CFBundlePackageType</key><string>APPL</string>
+            </dict></plist>
+            """
+        try Data(plist.utf8).write(to: contentsURL.appending(path: "Info.plist"))
+
+        let appBundle = try #require(Bundle(url: appURL))
+        let resolved = try #require(HarborShellResources.integrationDirectory(mainBundle: appBundle))
+        #expect(resolved.standardizedFileURL == integrationURL.standardizedFileURL)
+    }
 }

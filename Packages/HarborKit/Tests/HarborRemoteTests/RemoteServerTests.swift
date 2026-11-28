@@ -270,4 +270,30 @@ struct RemoteAuthenticatorTests {
         #expect(!allowlist.permits(hostHeader: "evil.example"))
         #expect(!allowlist.permits(hostHeader: nil))
     }
+
+    @Test func staticAssetsLoadsFromAppContentsResourcesAndDegradesGracefullyWhenMissing() throws {
+        #expect(!StaticAssets(bundle: nil).isAvailable)
+
+        let root = FileManager.default.temporaryDirectory.appending(path: "harbor-app-remote-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let appURL = root.appending(path: "Harbor.app", directoryHint: .isDirectory)
+        let contentsURL = appURL.appending(path: "Contents", directoryHint: .isDirectory)
+        let webURL = contentsURL.appending(path: "Resources/HarborKit_HarborRemote.bundle/web", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: webURL, withIntermediateDirectories: true)
+        try Data("<!doctype html><title>Harbor</title>".utf8).write(to: webURL.appending(path: "index.html"))
+        let plist = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+            <plist version="1.0"><dict>
+                <key>CFBundleIdentifier</key><string>dev.harbor.test</string>
+                <key>CFBundlePackageType</key><string>APPL</string>
+            </dict></plist>
+            """
+        try Data(plist.utf8).write(to: contentsURL.appending(path: "Info.plist"))
+
+        let appBundle = try #require(Bundle(url: appURL))
+        let assets = StaticAssets(mainBundle: appBundle)
+        #expect(assets.isAvailable)
+    }
 }

@@ -15,7 +15,7 @@ public enum RemoteShellIntegration {
 
     /// The scripts that run on the host (the local launch bootstraps aren't needed there).
     public static func scripts() throws -> [(path: String, contents: Data)] {
-        guard let root = Bundle.module.url(forResource: "integration", withExtension: nil) else {
+        guard let root = HarborShellResources.integrationDirectory() else {
             throw ShellIntegrationError.bundledScriptsMissing
         }
         var files: [(String, Data)] = []

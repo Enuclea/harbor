@@ -30,7 +30,7 @@ public struct ShellIntegrationInstaller: Sendable {
 
     /// Installs (or refreshes) the scripts. Idempotent and cheap; run at every launch.
     public func install() throws {
-        guard let bundled = Bundle.module.url(forResource: "integration", withExtension: nil) else {
+        guard let bundled = HarborShellResources.integrationDirectory() else {
             throw ShellIntegrationError.bundledScriptsMissing
         }
         let fileManager = FileManager.default

@@ -59,6 +59,14 @@ echo "▸ Exporting with Developer ID"
 xcodebuild -exportArchive -archivePath "$archive" -exportPath "$export_dir" \
   -exportOptionsPlist "$build/ExportOptions.plist" -quiet
 app="$export_dir/Harbor.app"
+for required in \
+  "$app/Contents/Resources/HarborKit_HarborShell.bundle/integration" \
+  "$app/Contents/Resources/HarborKit_HarborRemote.bundle/web/index.html"; do
+  if [ ! -e "$required" ]; then
+    echo "error: missing bundled resource: $required" >&2
+    exit 1
+  fi
+done
 codesign --verify --deep --strict --verbose=2 "$app"
 
 echo "▸ Notarizing the app"

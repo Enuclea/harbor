@@ -1,16 +1,31 @@
 import Foundation
+import HarborCore
 import HTTPTypes
 import Hummingbird
 import NIOCore
 
+private final class HarborRemoteBundleToken {}
+
 /// Serves the bundled browser dashboard. Files are read once and kept in memory;
 /// only names on the allowlist can be requested, so there is no path traversal surface.
 struct StaticAssets: Sendable {
+    static let bundleName = "HarborKit_HarborRemote"
+
     private let files: [String: (data: Data, contentType: String)]
 
-    init() {
+    init(mainBundle: Bundle = .main, additionalSearchDirectories: [URL] = []) {
+        let bundle = ResourceBundleLocator.bundle(
+            named: Self.bundleName,
+            anchor: HarborRemoteBundleToken.self,
+            mainBundle: mainBundle,
+            additionalSearchDirectories: additionalSearchDirectories
+        )
+        self.init(bundle: bundle)
+    }
+
+    init(bundle: Bundle?) {
         var files: [String: (Data, String)] = [:]
-        if let root = Bundle.module.url(forResource: "web", withExtension: nil) {
+        if let root = bundle?.url(forResource: "web", withExtension: nil) {
             let names = ["index.html", "app.js", "app.css", "icon.svg", "vendor/xterm.js", "vendor/xterm.css", "vendor/addon-fit.js"]
             for name in names {
                 if let data = try? Data(contentsOf: root.appending(path: name)) {
