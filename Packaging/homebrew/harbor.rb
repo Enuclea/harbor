@@ -1,8 +1,8 @@
 # Homebrew cask for Harbor. Publish it in your own tap (github.com/Enuclea/homebrew-tap),
 # then users install with:  brew install --cask Enuclea/tap/harbor
 cask "harbor" do
-  version "0.2.0"
-  sha256 "86bbdda877d68be192013dd6a5652765fcad32cd7fb197ab75dda564415f740e"
+  version "0.2.1"
+  sha256 "22258d807f33ff988333642e1e237e03b63aa9fa3dc47d73c8bd86f636b805be"
 
   url "https://github.com/Enuclea/harbor/releases/download/v#{version}/Harbor-#{version}.dmg"
   name "Harbor"
