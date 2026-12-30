@@ -59,11 +59,12 @@ echo "▸ Exporting with Developer ID"
 xcodebuild -exportArchive -archivePath "$archive" -exportPath "$export_dir" \
   -exportOptionsPlist "$build/ExportOptions.plist" -quiet
 app="$export_dir/Harbor.app"
-for required in \
-  "$app/Contents/Resources/HarborKit_HarborShell.bundle/integration" \
-  "$app/Contents/Resources/HarborKit_HarborRemote.bundle/web/index.html"; do
-  if [ ! -e "$required" ]; then
-    echo "error: missing bundled resource: $required" >&2
+# Xcode puts a package's resources in the bundle's Contents/Resources; SwiftPM puts them at its root.
+for required in HarborKit_HarborShell.bundle:integration HarborKit_HarborRemote.bundle:web/index.html; do
+  bundle="$app/Contents/Resources/${required%%:*}"
+  item="${required#*:}"
+  if [ ! -e "$bundle/Contents/Resources/$item" ] && [ ! -e "$bundle/$item" ]; then
+    echo "error: missing bundled resource: $item in $bundle" >&2
     exit 1
   fi
 done

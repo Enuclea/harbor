@@ -17,6 +17,8 @@ final class WindowTabsModel {
     /// Room left for the window buttons.
     var leadingInset: CGFloat = 80
     var isDark = true
+    /// False while the window is covered, minimised or on another Space.
+    var isWindowVisible = true
 
     /// Saved hosts for the new-tab menu: favourites first, then by name.
     var savedHosts: [HostProfile] {
@@ -72,6 +74,7 @@ struct TabStripView: View {
     var body: some View {
         TabStripContent(items: model.items, hosts: model.savedHosts, leadingInset: model.leadingInset, actions: actions)
             .environment(\.colorScheme, model.isDark ? .dark : .light)
+            .environment(\.isWindowVisible, model.isWindowVisible)
     }
 }
 

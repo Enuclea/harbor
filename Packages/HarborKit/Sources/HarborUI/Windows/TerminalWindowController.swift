@@ -41,6 +41,8 @@ final class TerminalWindowController: NSWindowController, NSWindowDelegate, NSMe
         root = TerminalWindowRootView(model: model, actions: makeActions())
         window.contentView = root
         window.delegate = self
+        // A window opened behind others may never report a change.
+        updateVisibility(of: window)
     }
 
     @available(*, unavailable)
@@ -316,6 +318,17 @@ final class TerminalWindowController: NSWindowController, NSWindowDelegate, NSMe
         session.markSeen()
         container.focusTerminal()
         container.reassertSize()
+    }
+
+    func windowDidChangeOcclusionState(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow else { return }
+        updateVisibility(of: window)
+    }
+
+    /// Lets the tab strip pause its animations while nobody can see them.
+    private func updateVisibility(of window: NSWindow) {
+        let visible = window.occlusionState.contains(.visible)
+        if model.isWindowVisible != visible { model.isWindowVisible = visible }
     }
 
     func windowDidResize(_ notification: Notification) { root.updateTitlebarMetrics() }
