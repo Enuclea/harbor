@@ -4,6 +4,11 @@ import HarborCore
 @testable import HarborUI
 import Testing
 
+private final class OcclusionStubWindow: NSWindow {
+    var stubbedOcclusion: NSWindow.OcclusionState = []
+    override var occlusionState: NSWindow.OcclusionState { stubbedOcclusion }
+}
+
 /// Closing the last window remembers it (tabs, frame, front tab) the way quitting does.
 @Suite("Window state", .serialized)
 @MainActor
@@ -63,6 +68,24 @@ struct WindowStateTests {
         #expect(WindowCoordinator.visibleFrame(onScreen) == onScreen)
         #expect(WindowCoordinator.visibleFrame(onScreen.offsetBy(dx: 100_000, dy: 0)) == nil, "a display that's gone")
         #expect(WindowCoordinator.visibleFrame(NSRect(x: screen.minX, y: screen.minY, width: 50, height: 50)) == nil)
+    }
+
+    @Test func tabStripFollowsWhetherTheWindowCanBeSeen() {
+        let (controller, _) = window(tabs: 1)
+        let stub = OcclusionStubWindow()
+        let change = Notification(name: NSWindow.didChangeOcclusionStateNotification, object: stub)
+
+        stub.stubbedOcclusion = [.visible]
+        controller.windowDidChangeOcclusionState(change)
+        #expect(controller.model.isWindowVisible)
+
+        stub.stubbedOcclusion = []
+        controller.windowDidChangeOcclusionState(change)
+        #expect(!controller.model.isWindowVisible, "a covered window pauses its status animations")
+
+        stub.stubbedOcclusion = [.visible]
+        controller.windowDidChangeOcclusionState(change)
+        #expect(controller.model.isWindowVisible, "and resumes them when it can be seen again")
     }
 
     @Test func newTabMenuListsFavouritesFirstThenByName() {
